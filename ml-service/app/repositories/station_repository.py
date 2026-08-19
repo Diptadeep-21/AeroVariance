@@ -20,7 +20,7 @@ class StationRepository:
 
     def get_all(self):
 
-        cities = sensor_repository.get_live_stations()
+        cities = [c for c in sensor_repository.get_live_stations() if c is not None]
 
         return [
             {

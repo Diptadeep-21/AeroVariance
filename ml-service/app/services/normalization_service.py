@@ -112,22 +112,28 @@ class NormalizationService:
         # Calculate CPCB AQI from OpenWeather pollutant concentrations
         aqi = self.calculate_cpcb_aqi(pm25, pm10, no2, so2, o3, co)
 
+        dt = datetime.fromtimestamp(latest["dt"])
+        cat = self.get_category(aqi)
+
         return {
             "station": station,
             "latitude": latitude,
             "longitude": longitude,
-            "timestamp": datetime.fromtimestamp(
-                latest["dt"]
-            ),
+            "timestamp": dt,
             "provider": "OpenWeather",
             "AQI": aqi,
-            "category": self.get_category(aqi),
+            "category": cat,
             "pm25": pm25,
             "pm10": pm10,
             "co": co,
             "no2": no2,
             "so2": so2,
             "o3": o3,
+            
+            # Historical schema mappings for seamless database unification
+            "location_name": station,
+            "datetimeLocal": dt,
+            "AQI_category": cat,
         }
 
 

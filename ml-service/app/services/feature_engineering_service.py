@@ -94,19 +94,13 @@ class FeatureEngineeringService:
 
         def roll6(field):
             end = min(idx + 7, len(readings))
-
             vals = []
-
             for i in range(idx + 1, end):
                 v = readings[i].get(field)
-
-            if v is not None:
-                print(field, v, type(v))
-                vals.append(v)
-
-                if len(vals) < 3:
-                    return None
-
+                if v is not None:
+                    vals.append(v)
+            if len(vals) < 3:
+                return None
             return round(mean(vals), 2)
         
 
