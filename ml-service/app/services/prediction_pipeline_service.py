@@ -1,155 +1,85 @@
-from app.services.feature_engineering_service import (
-    feature_engineering_service,
-)
-from app.services.forecast_service import (
-    forecast_service,
-)
-from app.services.prediction_service import (
-    prediction_service,
-)
-from app.services.evaluation_service import (
-    evaluation_service,
-)
-from app.core.station_mapper import (
-    normalize_station,
-)
-from app.services.shap_service import (
-    shap_service,
-)
-from app.repositories.sensor_repository import (
-    sensor_repository)
+from app.core.cities import STATION_COORDINATES
+from app.core.station_mapper import normalize_station
+from app.repositories.sensor_repository import sensor_repository
+from app.services.evaluation_service import evaluation_service
+from app.services.feature_engineering_service import feature_engineering_service
+from app.services.forecast_service import forecast_service
+from app.services.prediction_service import prediction_service
+from app.services.shap_service import shap_service
 
 
 class PredictionPipelineService:
-
     def predict_station(
         self,
         station: str,
         save: bool = True,
     ):
-
         city = normalize_station(station)
-
-        # Build features from the actual WBPCB station
-        features = feature_engineering_service.build_features(
-            station
+        readings = sensor_repository.get_recent_readings(station, limit=48)
+        features = feature_engineering_service.build_features_from_readings(
+            station, readings, idx=0
         )
+        forecast = forecast_service.predict(features)
 
-        print("\n========== FEATURE DEBUG ==========")
-        print("Station:", city)
-
-        for k in [
-        "AQI_lag1",
-        "AQI_lag3",
-        "AQI_lag24",
-        "AQI_roll6_mean",
-        "pm25_lag1",
-        "pm10_lag1",
-        ]:
-            print(f"{k}: {features.get(k)}")
-
-        print("===================================\n")
-
-        forecast = forecast_service.predict(
-        features
+        meta = STATION_COORDINATES.get(station) or STATION_COORDINATES.get(city) or {}
+        forecast_24h = forecast_service.forecast_24h(
+            station=station,
+            readings=readings,
+            lat=meta.get("latitude"),
+            lon=meta.get("longitude"),
         )
-
-        print("Predicted AQI:", forecast["predicted_aqi"])
-        print("Category:", forecast["category"])
-        print("-----------------------------------")
 
         prediction = None
-        evaluation = None
         explanation = None
 
         if save:
-
             prediction = prediction_service.save_prediction(
                 station,
                 city,
                 forecast,
                 features,
             )
-
             try:
-                print("Calling SHAP service...")
-
                 explanation = shap_service.generate_station(
                     station,
                     features,
                     forecast,
                 )
-
-                print("SHAP result:", explanation)
-
             except Exception as e:
-                import traceback
-
-                print("========== SHAP EXCEPTION ==========")
-                traceback.print_exc()
-
+                print(f"SHAP generation warning for {station}: {e}")
                 explanation = None
 
-            print("Calling evaluation service...")
-
-            evaluation = (
-                evaluation_service.evaluate_station(
-                    station
-                )
-            )
-
-            print("Evaluation result:", evaluation)
+            # Ensure walk-forward hourly evaluations are up-to-date
+            self.generate_history(station, readings=readings)
 
         return {
-
             "features": features,
-
             "forecast": forecast,
-
+            "forecast_24h": forecast_24h,
             "prediction": prediction,
-
-            "evaluation": evaluation,
-
             "explanation": explanation,
         }
-    
-    
-    def generate_history(
-    self,
-    station,
-    ):
 
+    def generate_history(self, station: str, readings: list | None = None):
         city = normalize_station(station)
+        if readings is None:
+            readings = sensor_repository.get_recent_readings(station, limit=48)
 
-        if "WBPCB" in station:
-            readings = sensor_repository.get_recent_readings(
-                station,
-                limit=24,
+        # True walk-forward 1-step-ahead historical validation:
+        # predict readings[k-1] using features anchored at readings[k] (1h prior)
+        max_k = min(len(readings) - 1, 24)
+        for k in range(1, max_k + 1):
+            target_reading = readings[k - 1]
+            features = feature_engineering_service.build_features_from_readings(
+                station, readings, idx=k
             )
-        else:
-            readings = sensor_repository.get_recent_live(
-                station,
-                limit=24,
-        )
-
-        for i in range(len(readings)):
-
-            features = feature_engineering_service.build_features(
-            station,
-            idx=i,
-            )
-
-            forecast = forecast_service.predict(
-            features
-            )   
-
+            forecast = forecast_service.predict(features)
             evaluation_service.save_history(
-            station,
-            city,
-            readings[i],
-            forecast,
+                station,
+                city,
+                target_reading,
+                forecast,
             )
 
-prediction_pipeline_service = (
-    PredictionPipelineService()
-)
+
+prediction_pipeline_service = PredictionPipelineService()

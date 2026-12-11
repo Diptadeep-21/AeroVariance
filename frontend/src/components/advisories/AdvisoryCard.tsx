@@ -15,6 +15,17 @@ export default function AdvisoryCard() {
     );
   }
 
+  const getCategoryBadgeStyle = (category?: string) => {
+    const c = (category || "").toLowerCase();
+    if (c.includes("good")) return "bg-[#DCFCE7] text-[#15803D]";
+    if (c.includes("satisfactory")) return "bg-[#DCFCE7] text-[#16A34A]";
+    if (c.includes("moderate")) return "bg-[#FEF3C7] text-[#B45309]";
+    if (c.includes("very poor")) return "bg-[#FEE2E2] text-[#DC2626]";
+    if (c.includes("poor")) return "bg-[#FFE4D5] text-[#C2410C]";
+    if (c.includes("severe")) return "bg-[#F3D9DF] text-[#9F1239]";
+    return "bg-[#FAFBFC] text-[#6B7280]";
+  };
+
   const forecast = dashboard.forecast;
   const advisory = dashboard.advisory ?? {
     category: forecast.category,
@@ -46,7 +57,7 @@ export default function AdvisoryCard() {
           </h2>
         </div>
 
-        <span className="rounded-full bg-[#DCFCE7] px-4 py-1.5 text-xs font-semibold text-[#15803D]">
+        <span className={`rounded-full px-4 py-1.5 text-xs font-semibold ${getCategoryBadgeStyle(forecast.category)}`}>
           {t.forecastCategory ?? forecast.category}
         </span>
       </div>

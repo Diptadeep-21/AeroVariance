@@ -1,198 +1,104 @@
 import math
+from datetime import datetime, timedelta
 from statistics import mean
-#from turtle import pos
 
-#from attr import field
+from app.repositories.sensor_repository import sensor_repository
 
-from app.repositories.sensor_repository import (
-    sensor_repository,
-)
+
+POLLUTANTS = ["AQI", "pm25", "pm10", "no2", "o3", "co", "so2"]
 
 
 class FeatureEngineeringService:
-
-    def build_features(
+    def build_features_from_readings(
         self,
         station: str,
-        idx=0,
-    ):
-        
-        if "WBPCB" in station:
-            print("Using historical WBPCB dataset")
-            readings = sensor_repository.get_recent_readings(
-            station,
-            limit=24,
-            )
-        else:
-            print("Using live dataset")
-            readings = sensor_repository.get_recent_live(
-            station,
-            limit=24,
-            )
-
-        print("Readings found:", len(readings))
-
-        print("\n========== SENSOR HISTORY ==========")
-
-        for i, r in enumerate(readings[:6]):
-
-            t = (
-            r.get("timestamp")
-            or r.get("datetimeLocal")
-            or r.get("datetimeUtc")
-            )
-
-            print(
-            f"{i}:",
-            t,
-            "AQI =", r.get("AQI"),
-            "PM2.5 =", r.get("pm25"),
-            "PM10 =", r.get("pm10"),
-            )
-
-        print("====================================\n")
-
+        readings: list,
+        idx: int = 0,
+    ) -> dict:
         if not readings:
-            raise ValueError(
-                f"No readings found for '{station}'."
-            )
-
+            raise ValueError(f"No readings found for '{station}'.")
         if idx >= len(readings):
             raise ValueError("History index out of range.")
 
-        latest = readings[idx]
-
+        anchor = readings[idx]
         ts = (
-            latest.get("timestamp")
-            or latest.get("datetimeLocal")
-            or latest.get("datetimeUtc")
+            anchor.get("timestamp")
+            or anchor.get("datetimeLocal")
+            or anchor.get("datetimeUtc")
         )
-
         if ts is None:
-            raise ValueError("Latest reading has no timestamp.")
-
+            raise ValueError("Reading has no timestamp.")
         if isinstance(ts, str):
-            from datetime import datetime
             ts = datetime.fromisoformat(ts.replace("Z", ""))
 
-        hour = ts.hour
-        dow = ts.weekday()
-        month = ts.month
+        # Target timestamp is t + 1h when predicting next step from anchor t
+        target_ts = ts + timedelta(hours=1) if idx == 0 else (
+            readings[idx - 1].get("timestamp")
+            or readings[idx - 1].get("datetimeLocal")
+            or ts + timedelta(hours=1)
+        )
+        if isinstance(target_ts, str):
+            target_ts = datetime.fromisoformat(target_ts.replace("Z", ""))
 
-        def lag(field, off):
+        hour = target_ts.hour
+        dow = target_ts.weekday()
+        month = target_ts.month
 
-            pos = idx + off
-
+        def val_at(offset_from_idx: int, field: str):
+            pos = idx + offset_from_idx
             if pos < len(readings):
-
-                val = readings[pos].get(field)
-
-                if val is not None:
-                    return val
-
-            return latest.get(field)
-
-        def roll6(field):
-            end = min(idx + 7, len(readings))
-            vals = []
-            for i in range(idx + 1, end):
-                v = readings[i].get(field)
+                v = readings[pos].get(field)
                 if v is not None:
-                    vals.append(v)
-            if len(vals) < 3:
-                return None
-            return round(mean(vals), 2)
-        
+                    return float(v)
+            v0 = anchor.get(field)
+            return float(v0) if v0 is not None else 0.0
 
-        SUPPORTED_STATIONS = [
-            "Ballygunge, Kolkata - WBPCB",
-            "Bidhannagar, Kolkata - WBPCB",
-            "Fort William, Kolkata - WBPCB",
-            "Jadavpur, Kolkata - WBPCB",
-            "Rabindra Sarobar, Kolkata - WBPCB",
-            "Victoria, Kolkata - WBPCB",
-            "Delhi",]
+        def roll6(field: str) -> float:
+            end = min(idx + 6, len(readings))
+            vals = [
+                float(readings[i].get(field))
+                for i in range(idx, end)
+                if readings[i].get(field) is not None
+            ]
+            if not vals:
+                return val_at(0, field)
+            return round(mean(vals), 3)
 
-        station_features = {
-        f"station_{s}": 0
-        for s in SUPPORTED_STATIONS
-        }
-
-        if station in SUPPORTED_STATIONS:
-            station_features[f"station_{station}"] = 1
-
-        return {
-
-            # Station
+        features = {
             "station": station,
-
-            # AQI
-            "AQI_lag1": lag("AQI", 1),
-            "AQI_lag3": lag("AQI", 3),
-            "AQI_lag24": lag("AQI", 23),
-            "AQI_roll6_mean": roll6("AQI"),
-             **station_features,
-
-            # PM2.5
-            "pm25_lag1": lag("pm25", 1),
-            "pm25_lag3": lag("pm25", 3),
-            "pm25_lag24": lag("pm25", 23),
-            "pm25_roll6_mean": roll6("pm25"),
-
-            # PM10
-            "pm10_lag1": lag("pm10", 1),
-            "pm10_lag3": lag("pm10", 3),
-            "pm10_lag24": lag("pm10", 23),
-            "pm10_roll6_mean": roll6("pm10"),
-
-            # CO
-            "co_lag1": lag("co", 1),
-            "co_lag3": lag("co", 3),
-            "co_lag24": lag("co", 23),
-            "co_roll6_mean": roll6("co"),
-
-            # NO2
-            "no2_lag1": lag("no2", 1),
-            "no2_lag3": lag("no2", 3),
-            "no2_lag24": lag("no2", 23),
-            "no2_roll6_mean": roll6("no2"),
-
-            # O3
-            "o3_lag1": lag("o3", 1),
-            "o3_lag3": lag("o3", 3),
-            "o3_lag24": lag("o3", 23),
-            "o3_roll6_mean": roll6("o3"),
-
-            # SO2
-            "so2_lag1": lag("so2", 1),
-            "so2_lag3": lag("so2", 3),
-            "so2_lag24": lag("so2", 23),
-            "so2_roll6_mean": roll6("so2"),
-
-            # Time
+            "target_timestamp": target_ts.isoformat(),
+            # Time features for target hour
             "hour": hour,
             "dayofweek": dow,
             "month": month,
             "is_weekend": int(dow >= 5),
-
-            "hour_sin": math.sin(
-                2 * math.pi * hour / 24
-            ),
-
-            "hour_cos": math.cos(
-                2 * math.pi * hour / 24
-            ),
-
-            "doy_sin": math.sin(
-                2 * math.pi * dow / 7
-            ),
-
-            "doy_cos": math.cos(
-                2 * math.pi * dow / 7
-            ),
+            "hour_sin": math.sin(2 * math.pi * hour / 24),
+            "hour_cos": math.cos(2 * math.pi * hour / 24),
+            "doy_sin": math.sin(2 * math.pi * dow / 7),
+            "doy_cos": math.cos(2 * math.pi * dow / 7),
         }
 
+        # Notice: predicting target t_target from anchor t (= readings[idx]):
+        # lag1 is readings[idx], lag3 is readings[idx+2], lag24 is readings[idx+23]
+        for p in POLLUTANTS:
+            l1 = val_at(0, p)
+            l3 = val_at(2, p)
+            l24 = val_at(23, p)
+            r6 = roll6(p)
 
-feature_engineering_service = (
-    FeatureEngineeringService()
-)
+            features[f"{p}_lag1"] = l1
+            features[f"{p}_lag3"] = l3
+            features[f"{p}_lag24"] = l24
+            features[f"{p}_roll6_mean"] = r6
+            features[f"{p}_diff1_3"] = round(l1 - l3, 3)
+            features[f"{p}_diff1_roll6"] = round(l1 - r6, 3)
+            features[f"{p}_diff1_24"] = round(l1 - l24, 3)
+
+        return features
+
+    def build_features(self, station: str, idx: int = 0) -> dict:
+        readings = sensor_repository.get_recent_readings(station, limit=48)
+        return self.build_features_from_readings(station, readings, idx=idx)
+
+
+feature_engineering_service = FeatureEngineeringService()

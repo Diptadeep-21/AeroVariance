@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+
 export async function GET() {
+  try {
+    const res = await fetch(`${API_BASE}/cities/compare`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return NextResponse.json(data);
+    }
+  } catch (err) {
+    console.warn("Backend compare proxy failed, serving fallback:", err);
+  }
+
   const cities = [
     {
       city: "Delhi",
@@ -12,7 +26,7 @@ export async function GET() {
       trend: "+4.2%",
       dominantSource: "Vehicular & Stubble",
       activeInterventions: 18,
-      complianceRate: "72%",
+      complianceRate: "74%",
     },
     {
       city: "Kolkata",
@@ -23,8 +37,8 @@ export async function GET() {
       no2: 42,
       trend: "-2.1%",
       dominantSource: "Industrial & Transport",
-      activeInterventions: 12,
-      complianceRate: "81%",
+      activeInterventions: 14,
+      complianceRate: "82%",
     },
     {
       city: "Mumbai",
@@ -47,7 +61,7 @@ export async function GET() {
       no2: 29,
       trend: "+1.5%",
       dominantSource: "Traffic Density",
-      activeInterventions: 9,
+      activeInterventions: 10,
       complianceRate: "92%",
     },
     {
@@ -59,7 +73,7 @@ export async function GET() {
       no2: 24,
       trend: "-3.4%",
       dominantSource: "Sea-Salt & Coastal Transport",
-      activeInterventions: 7,
+      activeInterventions: 8,
       complianceRate: "95%",
     },
   ];

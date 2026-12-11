@@ -15,7 +15,6 @@ export interface PredictionHistoryItem {
   absolute_error: number;
 }
 
-
 interface PredictionHistoryProps {
   history?: PredictionHistoryItem[];
 }
@@ -26,27 +25,20 @@ export default function PredictionHistory({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          Prediction History
-        </CardTitle>
-
+        <CardTitle>Prediction History</CardTitle>
         <CardDescription>
-          Historical prediction performance
+          Walk-forward 1-hour validation against recent station observations
         </CardDescription>
       </CardHeader>
 
       <CardContent className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b">
-            <tr className="text-left">
-              <th className="py-2">Time</th>
-
+            <tr className="text-left text-xs uppercase tracking-wider text-[#6B7280]">
+              <th className="py-2.5">Time</th>
               <th>Actual</th>
-
               <th>Predicted</th>
-
-              <th>Error</th>
-
+              <th>Abs Error</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -62,30 +54,38 @@ export default function PredictionHistory({
                 </td>
               </tr>
             ) : (
-              history.map((item) => (
-                <tr
-                  key={item.timestamp}
-                  className="border-b"
-                >
-                  <td className="py-2">
-                    {new Date(
-                      item.timestamp
-                    ).toLocaleString()}
-                  </td>
-
-                  <td>{item.actual_aqi}</td>
-
-                  <td>{item.predicted_aqi}</td>
-
-                  <td>{item.absolute_error}</td>
-
-                  <td>
-                    {item.absolute_error <= 10
-                      ? "✅"
-                      : "⚠️"}
-                  </td>
-                </tr>
-              ))
+              history.map((item, idx) => {
+                const accurate = item.absolute_error <= 15;
+                return (
+                  <tr
+                    key={`${item.timestamp}-${idx}`}
+                    className="border-b last:border-0 hover:bg-[#FAFBFC]"
+                  >
+                    <td className="py-2.5 text-[#111827]">
+                      {new Date(item.timestamp).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                    <td className="font-medium">{item.actual_aqi}</td>
+                    <td className="font-medium text-[#2563EB]">{item.predicted_aqi}</td>
+                    <td>{item.absolute_error}</td>
+                    <td>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          accurate
+                            ? "bg-[#DCFCE7] text-[#15803D]"
+                            : "bg-[#FEF3C7] text-[#B45309]"
+                        }`}
+                      >
+                        {accurate ? "Accurate" : "Variance"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

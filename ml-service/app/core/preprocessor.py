@@ -1,7 +1,8 @@
 """
 Feature Preprocessor
 
-Converts API payload into model-ready DataFrame.
+Converts feature payload into an ordered, float32 model-ready DataFrame
+matching loader.feature_columns without unnecessary runtime warnings.
 """
 
 from typing import Dict
@@ -12,61 +13,26 @@ from app.core.model_loader import loader
 
 
 class FeaturePreprocessor:
-
-    def preprocess(
-        self,
-        payload: Dict,
-    ) -> pd.DataFrame:
-
+    def preprocess(self, payload: Dict) -> pd.DataFrame:
+        loader.ensure_loaded()
         feature_columns = loader.feature_columns
 
-        print(loader.feature_columns)
-
-        if feature_columns is None:
-            raise RuntimeError(
-                "Models are not loaded. Call loader.load() first."
-            )
-
         row = {}
-
-        # Initialize all features
         for feature in feature_columns:
-            row[feature] = 0
+            val = payload.get(feature, 0.0)
+            try:
+                fval = float(val) if val is not None else 0.0
+                row[feature] = 0.0 if pd.isna(fval) else fval
+            except (TypeError, ValueError):
+                row[feature] = 0.0
 
-        # Copy incoming values
-        for key, value in payload.items():
-            if key in row:
-                row[key] = value
-
-        # One-hot station encoding
         station = payload.get("station")
-
         if station:
-
-            for feature in feature_columns:
-                if feature.startswith("station_"):
-                    row[feature] = 0
-
             station_col = f"station_{station}"
-
             if station_col in row:
-                row[station_col] = 1
+                row[station_col] = 1.0
 
-        df = pd.DataFrame([row])
-
-        station_cols = [c for c in df.columns if c.startswith("station_")]
-
-        for col in df.columns:
-            if col in station_cols:
-                df[col] = df[col].astype(int)
-            else:
-                df[col] = pd.to_numeric(df[col], errors="coerce").astype(float)
-
-        print(df.dtypes)
-
-        return df[feature_columns]
-
-
+        return pd.DataFrame([row], columns=feature_columns).astype("float32")
 
 
 preprocessor = FeaturePreprocessor()

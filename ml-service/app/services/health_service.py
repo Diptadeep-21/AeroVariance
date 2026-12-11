@@ -32,11 +32,8 @@ class HealthService:
 
             "database": db_ok,
 
-            "model_loaded": (
-                loader.regressor is not None
-                and loader.classifier is not None
-                and loader.encoder is not None
-            ),
+            "model_loaded": loader.is_loaded(),
+            "model_load_time_ms": loader.load_time_ms,
 
             "scheduler_running": scheduler.state == 1,
 
@@ -55,7 +52,7 @@ class HealthService:
                     db["evaluations"].count_documents({}),
 
                 "shap":
-                    db["shap_values"].count_documents({}),
+                    db["shap_explanations"].count_documents({}),
 
                 "evaluation": {
                     "regression_metrics": metrics_ready,

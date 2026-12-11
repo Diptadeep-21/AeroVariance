@@ -16,8 +16,10 @@ FEATURE_FILE = PROCESSED_DIR / "features.csv"
 TEST_PREDICTIONS = PROCESSED_DIR / "test_predictions.csv"
 
 REGRESSOR_MODEL = MODELS_DIR / "aqi_regressor.joblib"
+REGRESSOR_UBJ = MODELS_DIR / "aqi_regressor.ubj"
 CLASSIFIER_MODEL = MODELS_DIR / "aqi_classifier.joblib"
 FEATURE_COLUMNS = MODELS_DIR / "feature_columns.joblib"
+FEATURE_COLUMNS_JSON = MODELS_DIR / "feature_columns.json"
 LABEL_ENCODER = MODELS_DIR / "category_label_encoder.joblib"
 
 PLOTS_DIR.mkdir(parents=True, exist_ok=True)

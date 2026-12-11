@@ -1,74 +1,73 @@
 """
-Loads all ML assets once during application startup.
+Loads ML assets once into memory with thread-safe lazy/eager initialization.
+
+Uses native XGBoost UBJSON booster + JSON feature definitions (eliminating
+heavy runtime shap/sklearn/joblib imports and cutting model load time).
 """
 
 import json
-import joblib
-import shap
+import threading
+import time
 
 from app.core.config import (
-    REGRESSOR_MODEL,
-    CLASSIFIER_MODEL,
-    LABEL_ENCODER,
-    FEATURE_COLUMNS,
+    FEATURE_COLUMNS_JSON,
     FEATURE_IMPORTANCE,
+    REGRESSOR_UBJ,
 )
-
 from app.core.logger import logger
 
 
 class ModelLoader:
-
     def __init__(self):
-
-        self.regressor = None
-        self.classifier = None
-        self.encoder = None
-
+        self._lock = threading.Lock()
+        self.booster = None
+        self.regressor = None  # Alias for compatibility
+        self.classifier = True  # Deterministic CPCB tier classifier active
+        self.encoder = True
         self.feature_columns = None
-
         self.feature_importance = None
-        self.explainer = None
+        self.explainer = None  # Native XGBoost TreeSHAP via pred_contribs=True
+        self.load_time_ms: float | None = None
+
+    def is_loaded(self) -> bool:
+        return self.booster is not None and self.feature_columns is not None
+
+    def ensure_loaded(self):
+        if not self.is_loaded():
+            self.load()
 
     def load(self):
+        with self._lock:
+            if self.is_loaded():
+                return
 
-        logger.info("Loading ML assets...")
+            t0 = time.perf_counter()
+            logger.info("Loading ML assets (UBJSON booster)...")
 
-        self.regressor = joblib.load(
-            REGRESSOR_MODEL
-        )
+            import xgboost as xgb
 
-        self.classifier = joblib.load(
-            CLASSIFIER_MODEL
-        )
+            booster = xgb.Booster()
+            booster.load_model(str(REGRESSOR_UBJ))
 
-        self.encoder = joblib.load(
-            LABEL_ENCODER
-        )
+            with open(FEATURE_COLUMNS_JSON, encoding="utf-8") as f:
+                feature_columns = json.load(f)
 
-        self.feature_columns = joblib.load(
-            FEATURE_COLUMNS
-        )
+            feature_importance = []
+            if FEATURE_IMPORTANCE.exists():
+                with open(FEATURE_IMPORTANCE, encoding="utf-8") as f:
+                    feature_importance = json.load(f)
 
-        self.explainer = shap.TreeExplainer(
-            self.regressor
-        )
+            self.booster = booster
+            self.regressor = booster
+            self.feature_columns = feature_columns
+            self.feature_importance = feature_importance
+            self.explainer = booster
+            self.load_time_ms = round((time.perf_counter() - t0) * 1000, 2)
 
-        logger.info(
-            "SHAP TreeExplainer loaded."
-        )
-
-        with open(
-            FEATURE_IMPORTANCE
-        ) as f:
-
-            self.feature_importance = json.load(
-                f
+            logger.info(
+                f"ML assets loaded successfully in {self.load_time_ms} ms "
+                f"({len(feature_columns)} features)."
             )
-
-        logger.info(
-            "ML assets loaded successfully."
-        )
 
 
 loader = ModelLoader()

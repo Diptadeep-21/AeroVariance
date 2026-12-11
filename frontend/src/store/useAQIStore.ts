@@ -171,6 +171,7 @@ export const useAQIStore = create<AQIState>(
 
         set((state) => ({
           stations,
+          error: null,
           selectedStation: state.selectedStation || "",
         }));
       } catch (err) {

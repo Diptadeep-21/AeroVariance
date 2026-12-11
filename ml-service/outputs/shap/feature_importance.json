@@ -1,170 +1,142 @@
 [
     {
-        "feature":"AQI_lag1",
-        "importance":27.6168422699
+        "feature": "AQI_diff1_3",
+        "importance": 0.6767032742500305
     },
     {
-        "feature":"AQI_lag3",
-        "importance":5.4642753601
+        "feature": "AQI_diff1_24",
+        "importance": 0.5022701621055603
     },
     {
-        "feature":"pm25_lag1",
-        "importance":1.0264906883
+        "feature": "o3_diff1_roll6",
+        "importance": 0.43723776936531067
     },
     {
-        "feature":"AQI_roll6_mean",
-        "importance":0.9505626559
+        "feature": "o3_lag1",
+        "importance": 0.24855037033557892
     },
     {
-        "feature":"o3_lag1",
-        "importance":0.7517543435
+        "feature": "co_diff1_24",
+        "importance": 0.24104462563991547
     },
     {
-        "feature":"o3_roll6_mean",
-        "importance":0.6318243146
+        "feature": "pm10_diff1_24",
+        "importance": 0.19670023024082184
     },
     {
-        "feature":"pm25_roll6_mean",
-        "importance":0.5533770919
+        "feature": "pm25_diff1_24",
+        "importance": 0.15322822332382202
     },
     {
-        "feature":"pm10_lag1",
-        "importance":0.5207545161
+        "feature": "AQI_diff1_roll6",
+        "importance": 0.13653013110160828
     },
     {
-        "feature":"hour",
-        "importance":0.4098130465
+        "feature": "o3_diff1_24",
+        "importance": 0.09748070687055588
     },
     {
-        "feature":"pm25_lag24",
-        "importance":0.3674276173
+        "feature": "pm10_diff1_roll6",
+        "importance": 0.095443494617939
     },
     {
-        "feature":"pm10_lag24",
-        "importance":0.3588770926
+        "feature": "so2_diff1_roll6",
+        "importance": 0.08783506602048874
     },
     {
-        "feature":"pm10_roll6_mean",
-        "importance":0.300127387
+        "feature": "hour",
+        "importance": 0.08495897054672241
     },
     {
-        "feature":"AQI_lag24",
-        "importance":0.2796084881
+        "feature": "so2_lag1",
+        "importance": 0.07099861651659012
     },
     {
-        "feature":"pm25_lag3",
-        "importance":0.2757305205
+        "feature": "so2_diff1_24",
+        "importance": 0.07070880383253098
     },
     {
-        "feature":"pm10_lag3",
-        "importance":0.2565077543
+        "feature": "pm25_lag1",
+        "importance": 0.05881371349096298
     },
     {
-        "feature":"o3_lag3",
-        "importance":0.2239897698
+        "feature": "pm10_lag1",
+        "importance": 0.05846920236945152
     },
     {
-        "feature":"co_lag1",
-        "importance":0.2051444203
+        "feature": "co_diff1_3",
+        "importance": 0.05629439279437065
     },
     {
-        "feature":"month",
-        "importance":0.1558196545
+        "feature": "pm25_diff1_roll6",
+        "importance": 0.053954124450683594
     },
     {
-        "feature":"co_roll6_mean",
-        "importance":0.1503974497
+        "feature": "doy_sin",
+        "importance": 0.05305815115571022
     },
     {
-        "feature":"hour_sin",
-        "importance":0.14381814
+        "feature": "pm10_diff1_3",
+        "importance": 0.05042412504553795
     },
     {
-        "feature":"o3_lag24",
-        "importance":0.137197718
+        "feature": "o3_diff1_3",
+        "importance": 0.05034221336245537
     },
     {
-        "feature":"hour_cos",
-        "importance":0.1282361597
+        "feature": "hour_cos",
+        "importance": 0.04078436642885208
     },
     {
-        "feature":"co_lag3",
-        "importance":0.1220678389
+        "feature": "dayofweek",
+        "importance": 0.03799803555011749
     },
     {
-        "feature":"so2_lag1",
-        "importance":0.1137153953
+        "feature": "co_diff1_roll6",
+        "importance": 0.03686459735035896
     },
     {
-        "feature":"no2_lag1",
-        "importance":0.1055759713
+        "feature": "no2_diff1_24",
+        "importance": 0.036045726388692856
     },
     {
-        "feature":"co_lag24",
-        "importance":0.0935378447
+        "feature": "co_lag1",
+        "importance": 0.02696528099477291
     },
     {
-        "feature":"no2_roll6_mean",
-        "importance":0.0874466747
+        "feature": "doy_cos",
+        "importance": 0.02631627395749092
     },
     {
-        "feature":"so2_lag24",
-        "importance":0.0748553574
+        "feature": "so2_diff1_3",
+        "importance": 0.024400880560278893
     },
     {
-        "feature":"no2_lag24",
-        "importance":0.0732333958
+        "feature": "pm25_diff1_3",
+        "importance": 0.01893736980855465
     },
     {
-        "feature":"no2_lag3",
-        "importance":0.0560634769
+        "feature": "month",
+        "importance": 0.016926242038607597
     },
     {
-        "feature":"so2_roll6_mean",
-        "importance":0.0557818897
+        "feature": "hour_sin",
+        "importance": 0.016550928354263306
     },
     {
-        "feature":"dayofweek",
-        "importance":0.0539267883
+        "feature": "no2_diff1_roll6",
+        "importance": 0.01537090539932251
     },
     {
-        "feature":"so2_lag3",
-        "importance":0.0453514345
+        "feature": "no2_lag1",
+        "importance": 0.014737394638359547
     },
     {
-        "feature":"doy_cos",
-        "importance":0.0296806525
+        "feature": "no2_diff1_3",
+        "importance": 0.007109759841114283
     },
     {
-        "feature":"doy_sin",
-        "importance":0.0225274358
-    },
-    {
-        "feature":"station_Bidhannagar, Kolkata - WBPCB",
-        "importance":0.0121415406
-    },
-    {
-        "feature":"station_Ballygunge, Kolkata - WBPCB",
-        "importance":0.0104470104
-    },
-    {
-        "feature":"station_Victoria, Kolkata - WBPCB",
-        "importance":0.0098390346
-    },
-    {
-        "feature":"is_weekend",
-        "importance":0.0061699525
-    },
-    {
-        "feature":"station_Fort William, Kolkata - WBPCB",
-        "importance":0.0054272185
-    },
-    {
-        "feature":"station_Jadavpur, Kolkata - WBPCB",
-        "importance":0.0031936525
-    },
-    {
-        "feature":"station_Rabindra Sarobar, Kolkata - WBPCB",
-        "importance":0.00090043
+        "feature": "is_weekend",
+        "importance": 0.0023852139711380005
     }
 ]

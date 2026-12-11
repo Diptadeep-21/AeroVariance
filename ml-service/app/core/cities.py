@@ -24,3 +24,40 @@ CITIES = {
         "longitude": 78.4867,
     },
 }
+
+STATION_COORDINATES = {
+    "Ballygunge, Kolkata - WBPCB": {
+        "latitude": 22.5239,
+        "longitude": 88.3652,
+        "city": "Kolkata",
+    },
+    "Bidhannagar, Kolkata - WBPCB": {
+        "latitude": 22.5778,
+        "longitude": 88.4173,
+        "city": "Kolkata",
+    },
+    "Fort William, Kolkata - WBPCB": {
+        "latitude": 22.5534,
+        "longitude": 88.3392,
+        "city": "Kolkata",
+    },
+    "Jadavpur, Kolkata - WBPCB": {
+        "latitude": 22.4996,
+        "longitude": 88.3718,
+        "city": "Kolkata",
+    },
+    "Rabindra Sarobar, Kolkata - WBPCB": {
+        "latitude": 22.5117,
+        "longitude": 88.3496,
+        "city": "Kolkata",
+    },
+    "Victoria, Kolkata - WBPCB": {
+        "latitude": 22.5448,
+        "longitude": 88.3426,
+        "city": "Kolkata",
+    },
+    **{
+        name: {**coords, "city": name}
+        for name, coords in CITIES.items()
+    },
+}

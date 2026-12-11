@@ -113,6 +113,42 @@ class LocationService:
             response=response,
         )
 
+        # Backfill 48h continuous hourly history if this location has sparse history
+        if LocationHistoryRepository.count(place["name"]) < 24:
+            try:
+                hist_resp = openweather_client.get_air_quality_history(lat, lon, hours=48)
+                for item in hist_resp.get("list", []):
+                    h_doc = normalization_service.normalize_openweather_item(
+                        station=place["name"],
+                        latitude=lat,
+                        longitude=lon,
+                        item=item,
+                    )
+                    LocationHistoryRepository.save(
+                        LocationHistory(
+                            location=place["name"],
+                            latitude=lat,
+                            longitude=lon,
+                            timestamp=h_doc["timestamp"],
+                            provider="OpenWeather",
+                            aqi=h_doc["AQI"],
+                            category=h_doc["category"],
+                            pm25=h_doc["pm25"],
+                            pm10=h_doc["pm10"],
+                            co=h_doc["co"],
+                            no2=h_doc["no2"],
+                            so2=h_doc["so2"],
+                            o3=h_doc["o3"],
+                        )
+                    )
+                LocationHistoryRepository.track_location(
+                    location=place["name"],
+                    latitude=lat,
+                    longitude=lon,
+                )
+            except Exception:
+                pass
+
         self._save_history(
             place,
             reading,

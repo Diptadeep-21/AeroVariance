@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -12,9 +12,11 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { useSimulation } from "@/hooks/useSimulation";
+import { useAQIStore } from "@/store/useAQIStore";
 
 export default function WhatIfSimulator() {
   const { simulate } = useSimulation();
+  const loading = useAQIStore((state) => state.loading);
 
   const [traffic, setTraffic] = useState(20);
   const [construction, setConstruction] = useState(15);
@@ -22,7 +24,8 @@ export default function WhatIfSimulator() {
   const [duration, setDuration] = useState("3");
 
   async function run() {
-    await simulate(traffic, construction, industry);
+    // Reduction sliders represent negative emission changes (-X%)
+    await simulate(-traffic, -construction, -industry);
   }
 
   return (
@@ -32,7 +35,7 @@ export default function WhatIfSimulator() {
           What-If Simulator
         </h3>
         <p className="mt-1 text-sm text-[#6B7280]">
-          Evaluate pollution-control strategies before implementation.
+          Evaluate pollution-control emission reductions before implementation.
         </p>
       </div>
 
@@ -79,11 +82,16 @@ export default function WhatIfSimulator() {
           </div>
 
           <Button
-            className="mt-6 w-full rounded-full bg-[#0F172A] py-6 text-sm font-medium text-white hover:bg-slate-800 transition-all shadow-xs"
+            className="mt-6 w-full rounded-full bg-[#0F172A] py-6 text-sm font-medium text-white hover:bg-[#2563EB] transition-all shadow-xs"
             onClick={run}
+            disabled={loading}
           >
-            <Play className="mr-2 h-4 w-4 fill-white" />
-            Run Simulation
+            {loading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Play className="mr-2 h-4 w-4 fill-white" />
+            )}
+            {loading ? "Simulating..." : "Run Simulation"}
           </Button>
         </div>
       </div>
@@ -102,7 +110,7 @@ function SliderField({ label, value, onChange }: SliderFieldProps) {
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-[#111827]">{label}</p>
-        <span className="font-semibold text-[#2563EB] text-sm">{value}%</span>
+        <span className="font-semibold text-[#2563EB] text-sm">-{value}%</span>
       </div>
       <Slider
         min={0}

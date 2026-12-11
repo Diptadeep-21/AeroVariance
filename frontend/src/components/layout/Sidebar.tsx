@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,47 +14,39 @@ import {
   Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
 
 const navigation = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Forecast",
-    href: "/forecast",
-    icon: CloudSun,
-  },
-  {
-    title: "Map",
-    href: "/map",
-    icon: MapPinned,
-  },
-  {
-    title: "Interventions",
-    href: "/interventions",
-    icon: SlidersHorizontal,
-  },
-  {
-    title: "Advisories",
-    href: "/advisories",
-    icon: ShieldAlert,
-  },
-  {
-    title: "Analytics",
-    href: "/analytics",
-    icon: BarChart3,
-  },
-  {
-    title: "Compare Cities",
-    href: "/compare-cities",
-    icon: Building2,
-  },
+  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Forecast", href: "/forecast", icon: CloudSun },
+  { title: "Map", href: "/map", icon: MapPinned },
+  { title: "Interventions", href: "/interventions", icon: SlidersHorizontal },
+  { title: "Advisories", href: "/advisories", icon: ShieldAlert },
+  { title: "Analytics", href: "/analytics", icon: BarChart3 },
+  { title: "Compare Cities", href: "/compare-cities", icon: Building2 },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [healthy, setHealthy] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function checkHealth() {
+      try {
+        const res = await api.get("/health", { timeout: 5000 });
+        if (mounted) setHealthy(Boolean(res.data?.model_loaded));
+      } catch {
+        if (mounted) setHealthy(false);
+      }
+    }
+    checkHealth();
+    const timer = setInterval(checkHealth, 30000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   return (
     <aside className="sticky top-0 flex h-screen w-70 flex-col border-r border-[#E5E7EB] bg-white">
@@ -67,9 +60,7 @@ export default function Sidebar() {
             <h1 className="font-serif text-[18px] font-bold tracking-tight text-[#111827]">
               AeroVariance
             </h1>
-            <p className="text-[12px] text-[#6B7280]">
-              Air Intelligence
-            </p>
+            <p className="text-[12px] text-[#6B7280]">Air Intelligence</p>
           </div>
         </div>
       </div>
@@ -111,11 +102,26 @@ export default function Sidebar() {
           </p>
           <div className="mt-2.5 flex items-center gap-2.5">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+              {healthy !== false && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+              )}
+              <span
+                className={cn(
+                  "relative inline-flex h-2 w-2 rounded-full",
+                  healthy === false
+                    ? "bg-amber-500"
+                    : healthy === null
+                    ? "bg-blue-400"
+                    : "bg-emerald-500"
+                )}
+              ></span>
             </span>
             <span className="text-[13px] font-medium text-[#111827]">
-              All services operational
+              {healthy === false
+                ? "Reconnecting ML API..."
+                : healthy === null
+                ? "Checking ML Engine..."
+                : "ML & Telemetry Active"}
             </span>
           </div>
         </div>

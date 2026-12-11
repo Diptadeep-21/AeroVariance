@@ -15,42 +15,43 @@ import type {
 } from "@/types/analytics";
 
 export function useAnalytics() {
-  const station = useAQIStore(
-    (s) => s.selectedStation
-  );
+  const station = useAQIStore((s) => s.selectedStation);
 
-  const [analytics, setAnalytics] =
-    useState<AnalyticsResponse | null>(null);
-
-  const [metrics, setMetrics] =
-    useState<ModelMetricsResponse | null>(null);
-
-  const [loading, setLoading] =
-    useState<boolean>(true);
+  const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
+  const [metrics, setMetrics] = useState<ModelMetricsResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!station) return;
+    let cancelled = false;
 
     async function load() {
       setLoading(true);
-
       try {
-        const [
-          analyticsData,
-          metricsData,
-        ] = await Promise.all([
-          getAnalytics(station),
-          getModelMetrics(),
+        const metricsPromise = getModelMetrics().catch(() => null);
+        const analyticsPromise = station
+          ? getAnalytics(station).catch(() => null)
+          : Promise.resolve(null);
+
+        const [analyticsData, metricsData] = await Promise.all([
+          analyticsPromise,
+          metricsPromise,
         ]);
 
-        setAnalytics(analyticsData);
-        setMetrics(metricsData);
+        if (!cancelled) {
+          setAnalytics(analyticsData);
+          setMetrics(metricsData);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [station]);
 
   return {
